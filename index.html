@@ -32,6 +32,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--a);outline-of
 .ipucu{margin:18px 0 0;color:var(--soluk);font-size:.9rem}
 .iki{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .ana{background:var(--a);color:var(--m)}.ikinci{background:var(--m2);color:#fff}.evet{background:var(--tz);color:var(--m)}
+.sifir{display:block;width:100%;margin:0 0 16px;background:#7A2430;color:#fff}.sifir.emin{background:#F2B8B8;color:#4A0F17}.tekrarla{background:#EDEAE2;color:var(--yazi);margin-top:10px}
 .geri{width:100%;margin-top:10px;background:none;color:var(--acik);border:1px solid #3A4A68}.geri:disabled{opacity:.4;cursor:default}
 .kutu{background:var(--k);color:var(--yazi);border-radius:20px;padding:24px 20px}
 .sik{display:block;width:100%;text-align:left;background:#F5F3EE;color:var(--yazi);font-weight:500;margin-top:10px;border:2px solid transparent}
@@ -53,6 +54,7 @@ main h2{font-size:1.4rem;margin:26px 0 6px}main>section>p{color:var(--acik);marg
 <main>
 <div class="sekme" id="sekme"></div>
 <div class="konular" id="konular"></div>
+<button class="sifir" id="sifir" data-is="reset"></button>
 <section id="alan" aria-live="polite"></section>
 </main>
 <script>
@@ -234,6 +236,11 @@ const sekmeler=[['kart','Kartlar'],['test','Test'],['rast','Rastgele']];if(konus
 let sekme='kart',konu='hepsi',sira=[],gecmis=[],acik=false,test=null,rast=null;
 const testli=SORULAR.filter(x=>x.y).length;
 $('alt').textContent=SORULAR.length+' bilgi kartı, '+testli+' test sorusu';
+let emin=false;
+function sifirYaz(){
+  const b=$('sifir');b.hidden=sekme==='konusma'||(sekme==='test'&&!test);b.classList.toggle('emin',emin);
+  b.textContent=sekme==='kart'?(emin?'Emin misin? Silmek için tekrar bas':konu==='hepsi'?'Sıfırla: bütün kartlar baştan':'Sıfırla: bu konunun kartları baştan'):sekme==='test'?'Sıfırla: testi baştan çöz':'Sıfırla: rastgeleye baştan başla';
+}
 const havuz=()=>SORULAR.filter(x=>(konu==='hepsi'||x.k===konu)&&(sekme!=='test'||x.y));
 
 function ust(){
@@ -268,7 +275,7 @@ const dogru=q=>q.c!==null&&q.s[q.c]===q.x.c;
 function testBasla(l){test={l:l.map(yeniSoru),i:0};ciz()}
 function soruHtml(q,ileri){
   const {x,c}=q;
-  return `<div class="kutu"><small>${KONULAR[x.k]}</small><p class="soru">${e(x.s)}</p>${q.s.map((s,i)=>`<button class="sik ${c===null?'':s===x.c?'d':i===c?'y':''}" data-sik="${i}" ${c===null?'':'disabled'}>${e(s)}</button>`).join('')}${c===null?'':`<div class="sonra"><b>${dogru(q)?'Doğru.':'Yanlış. Doğru cevap yeşil olan.'}</b><p>${e(x.a)}</p><button class="ana" data-is="ileri">${ileri}</button></div>`}</div>`;
+  return `<div class="kutu"><small>${KONULAR[x.k]}</small><p class="soru">${e(x.s)}</p>${q.s.map((s,i)=>`<button class="sik ${c===null?'':s===x.c?'d':i===c?'y':''}" data-sik="${i}" ${c===null?'':'disabled'}>${e(s)}</button>`).join('')}${c===null?'':`<div class="sonra"><b>${dogru(q)?'Doğru.':'Yanlış. Doğru cevap yeşil olan.'}</b><p>${e(x.a)}</p><button class="ana" data-is="ileri">${ileri}</button><button class="tekrarla" data-is="bidaha">Bu soruyu tekrar çöz</button></div>`}</div>`;
 }
 function ciz(){
   const n=test.l.length,q=test.l[test.i];
@@ -276,7 +283,7 @@ function ciz(){
 }
 function sonuc(){
   const n=test.l.length,y=test.l.filter(q=>!dogru(q)).map(q=>q.x);
-  $('alan').innerHTML=`<div class="kutu"><p class="buyuk">${n-y.length} / ${n}</p><p>${y.length?'Yanlış yaptıkların aşağıda. Önce oku, sonra yalnızca onları tekrar çöz.':'Hepsi doğru! Başka bir konuya geçebilirsin.'}</p>${y.map(x=>`<div class="yanlis"><p><b>${e(x.s)}</b></p><p>${e(x.c)}</p></div>`).join('')}<div class="secim">${y.length?'<button class="ana" data-is="yanlislar">Yanlışları tekrar çöz</button>':''}<button class="${y.length?'ikinci':'ana'}" data-is="yeni">Yeni test</button></div></div>`;
+  $('alan').innerHTML=`<div class="kutu"><p class="buyuk">${n-y.length} / ${n}</p><p>${y.length?'Yanlış yaptıkların aşağıda. Önce oku, sonra yalnızca onları tekrar çöz.':'Hepsi doğru! Başka bir konuya geçebilirsin.'}</p>${y.map(x=>`<div class="yanlis"><p><b>${e(x.s)}</b></p><p>${e(x.c)}</p></div>`).join('')}<div class="secim">${y.length?'<button class="ana" data-is="yanlislar">Yanlışları tekrar çöz</button>':''}<button class="${y.length?'ikinci':'ana'}" data-is="ayni">Aynı testi baştan çöz</button><button class="ikinci" data-is="yeni">Yeni test</button></div></div>`;
 }
 function rastIleri(){
   rast.i++;
@@ -300,6 +307,13 @@ document.addEventListener('click',o=>{
   else if(d.test)testBasla(kar(havuz()).slice(0,+d.test));
   else if(d.sik!==undefined){const p=test||rast,q=p.l[p.i];if(q.c!==null)return;q.c=+d.sik;test?ciz():rastCiz()}
   else switch(d.is){
+    case'reset':
+      if(sekme==='kart'){if(!emin){emin=true;sifirYaz();return}havuz().forEach(x=>delete bilinen[x.s]);sakla();basla()}
+      else if(sekme==='test')testBasla(kar(test.l.map(q=>q.x)));
+      else basla();
+      break;
+    case'ayni':testBasla(kar(test.l.map(q=>q.x)));window.scrollTo(0,0);break;
+    case'bidaha':{const p=test||rast;p.l[p.i]=yeniSoru(p.l[p.i].x);test?ciz():rastCiz();break}
     case'cevir':acik=!acik;kart();break;
     case'bildim':gecmis.push({x:sira[0],b:1});bilinen[sira.shift().s]=1;sakla();acik=false;kart();break;
     case'tekrar':gecmis.push({x:sira[0]});sira.push(sira.shift());acik=false;kart();break;
@@ -312,8 +326,9 @@ document.addEventListener('click',o=>{
     case'yanlislar':testBasla(kar(test.l.filter(q=>!dogru(q)).map(q=>q.x)));break;
     case'yeni':basla();break;
   }
+  emin=false;sifirYaz();
 });
-basla();
+basla();sifirYaz();
 }
 </script>
 </body>
